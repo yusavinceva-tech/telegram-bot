@@ -1,0 +1,41 @@
+import asyncio
+from datetime import datetime, time
+from aiogram import Bot, Dispatcher, types
+
+API_TOKEN = "8683485838:AAEeA8ixKE0j3f700jitmtdTaUSp43XVKBg"
+
+bot = Bot(token=API_TOKEN)
+dp = Dispatcher()
+
+last_message_date = {}
+
+@dp.message()
+async def track_messages(message: types.Message):
+    chat_id = message.chat.id
+    last_message_date[chat_id] = datetime.now().date()
+
+async def check_silence():
+    while True:
+        now = datetime.now()
+        
+        if now.time() >= time(18, 0):
+            today = now.date()
+            
+            for chat_id, last_date in list(last_message_date.items()):
+                
+                if last_date < today:
+                    await bot.send_message(
+                        chat_id,
+                        "😴 Сегодня тут подозрительно тихо...забегались?"
+                    )
+                    
+                    last_message_date[chat_id] = today
+        
+        await asyncio.sleep(3600)  # проверка раз в час
+
+async def main():
+    asyncio.create_task(check_silence())
+    await dp.start_polling(bot)
+
+if __name__ == "__main__":
+    asyncio.run(main())
